@@ -78,12 +78,12 @@ section{padding:56px 20px;position:relative}
 .dia .btn{margin:10px 0 24px}
 .dia button.btn{cursor:pointer}
 .mini{position:fixed;right:14px;bottom:14px;z-index:5;width:50px;height:50px;border-radius:50%;border:1.5px solid var(--oro);background:#fffaf6ee;color:var(--tit);font-size:20px;cursor:pointer;box-shadow:0 4px 16px #b4657a33;display:none}
-.mini.on{display:block}
+.mini.on{display:block}.mini.avisa{animation:lat 1.2s infinite;background:#b4657a;color:#fff}
 </style>
 <section class="rosa dia">
   <h2>Mi gran día llegó…</h2>
   <button class="btn" id="play" type="button">♪ Dale play a nuestra canción</button>
-  <audio id="cancion" src="cancion.mp3" preload="none" loop></audio>
+  <audio id="cancion" src="cancion.mp3" preload="auto" loop playsinline></audio>
   <p>Ya tenemos todo listo,<br>pero nos falta lo más importante…</p>
   <p>Contar con tu presencia en ese día tan especial.</p>
 </section>
@@ -201,18 +201,20 @@ section{padding:56px 20px;position:relative}
 
   const au=document.getElementById('cancion'),play=document.getElementById('play');
   const mini=document.createElement('button');mini.className='mini';mini.type='button';mini.setAttribute('aria-label','Pausar o reanudar la música');document.body.appendChild(mini);
-  const pinta=()=>{const on=!au.paused;play.textContent=on?'❚❚ Pausar la canción':'♪ Dale play a nuestra canción';mini.textContent=on?'❚❚':'♪';};
+  const pinta=()=>{const on=!au.paused;if(on)mini.classList.remove('avisa');play.textContent=on?'❚❚ Pausar la canción':'♪ Dale play a nuestra canción';mini.textContent=on?'❚❚':'♪';};
   const alterna=async()=>{try{au.paused?await au.play():au.pause()}catch(e){}mini.classList.add('on');pinta()};
   play.onclick=alterna;mini.onclick=alterna;au.onplay=()=>{mini.classList.add('on');pinta()};au.onpause=pinta;
 
   const sobre=document.getElementById('sobre');
   document.body.style.overflow='hidden';
-  const abrir=()=>{au.play().catch(()=>{});sobre.classList.add('fuera');document.body.style.overflow='';setTimeout(()=>sobre.remove(),800)};
-  sobre.onclick=abrir;
-  au.play().then(abrir).catch(()=>{});
-  const primerToque=()=>{if(au.paused&&!au.dataset.manual)au.play().catch(()=>{})};
-  play.addEventListener('click',()=>au.dataset.manual=1);mini.addEventListener('click',()=>au.dataset.manual=1);
-  document.addEventListener('pointerdown',primerToque,{once:true});
+  const fallo=()=>{mini.classList.add('on','avisa');mini.textContent='♪';play.textContent='♪ Toca aquí para escuchar la canción';};
+  const abrir=()=>{
+    if(au.paused){au.muted=false;au.volume=1;const pr=au.play();if(pr)pr.then(pinta).catch(fallo);}
+    mini.classList.add('on');
+    sobre.classList.add('fuera');document.body.style.overflow='';setTimeout(()=>sobre.remove(),800);
+  };
+  sobre.addEventListener('click',abrir);
+  au.addEventListener('error',fallo);
 
   const n=20,pista=document.getElementById('pista'),puntos=document.getElementById('puntos');
   pista.innerHTML=Array.from({length:n},(_,i)=>`<img src="foto${String(i+1).padStart(2,"0")}.jpg" alt="Foto ${i+1} de Nayeling" loading="lazy">`).join('');
